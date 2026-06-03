@@ -1,0 +1,44 @@
+package: Powertrain
+
+component:
+  name: BatteryMonitor
+  type: application
+
+interfaces:
+  - name: BatteryVoltage_IF
+    kind: sender-receiver
+    elements:
+      - { name: Voltage, type: float32 }
+
+  - name: BatteryStatus_IF
+    kind: sender-receiver
+    elements:
+      - { name: StateOfCharge, type: uint8 }
+      - { name: Healthy, type: boolean }
+
+  - name: Diagnostics_IF
+    kind: client-server
+    operations:
+      - name: ReadDtc
+        args:
+          - { name: dtcId, type: uint16, direction: in }
+          - { name: status, type: uint8, direction: out }
+
+ports:
+  - { name: VoltageIn,  interface: BatteryVoltage_IF, direction: r }
+  - { name: StatusOut,  interface: BatteryStatus_IF,  direction: p }
+  - { name: DiagServer, interface: Diagnostics_IF,    direction: p }
+
+runnables:
+  - name: BatteryMonitor_Init
+    event: init
+
+  - name: BatteryMonitor_10ms
+    event: timing
+    period: 0.01
+    accesses: [VoltageIn, StatusOut]
+
+  - name: BatteryMonitor_ReadDtc
+    event: operation-invoked
+    trigger_port: DiagServer
+    trigger_target: ReadDtc
